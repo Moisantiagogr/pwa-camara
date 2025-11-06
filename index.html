@@ -1,26 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>pw-camara</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4A90E2">
+    <style>
+        #cameraContainer {
+            display: none;
+            margin-top: 10px;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        video {
+            max-width: 100%;
+            height: auto;
+            background: #000;
+        }
+
+        .controls {
+            margin: 10px 0;
+        }
+
+        .gallery {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding: 10px;
+            margin-top: 20px;
+            background: #f0f0f0;
+            min-height: 100px;
+        }
+
+        .gallery img {
+            height: 100px;
+            width: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .camera-buttons {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
 </head>
+
 <body>
-    
-    <button id="openCamera">Abrir cámara</button>
-    
+    <div class="camera-buttons">
+        <button id="openCamera">Abrir cámara</button>
+        <button id="switchCamera" style="display: none;">Cambiar cámara</button>
+        <button id="closeCamera" style="display: none;">Cerrar cámara</button>
+    </div>
+
     <div id="cameraContainer">
         <video id="video" autoplay playsinline></video>
         <div class="controls">
             <button id="takePhoto">Tomar foto</button>
         </div>
     </div>
-    
+
     <canvas id="canvas"></canvas>
 
+    <div class="gallery" id="photoGallery">
+        <!-- Aquí se agregarán dinámicamente las fotos -->
+    </div>
 
     <script src="app.js"></script>
 </body>
+
 </html>

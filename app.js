@@ -1,35 +1,53 @@
 // Referencias a elementos del DOM
 const openCameraBtn = document.getElementById('openCamera');
+const switchCameraBtn = document.getElementById('switchCamera');
 const cameraContainer = document.getElementById('cameraContainer');
 const video = document.getElementById('video');
 const takePhotoBtn = document.getElementById('takePhoto');
 const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d'); // Contexto 2D para dibujar en el Canvas
+const ctx = canvas.getContext('2d');
+const photoGallery = document.getElementById('photoGallery');
+const closeCameraBtn = document.getElementById('closeCamera'); // Nueva referencia
 
-let stream = null; // Variable para almacenar el MediaStream de la cámara
+let stream = null;
+let facingMode = 'environment'; // Inicialmente usar cámara trasera
 
+// Función para verificar si hay múltiples cámaras
+async function checkMultipleCameras() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoDevices = devices.filter(device => device.kind === 'videoinput');
+    switchCameraBtn.style.display = videoDevices.length > 1 ? 'block' : 'none';
+}
 
 async function openCamera() {
     try {
-        // 1. Definición de Restricciones (Constraints)
+        await checkMultipleCameras();
+
         const constraints = {
             video: {
-                facingMode: { ideal: 'environment' }, // Solicita la cámara trasera
-                width: { ideal: 320 },
-                height: { ideal: 240 }
+                facingMode: { ideal: facingMode },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
             }
         };
 
-        // 2. Obtener el Stream de Medios
-        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
 
-        // 3. Asignar el Stream al Elemento <video>
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = stream;
 
-        // 4. Actualización de la UI
         cameraContainer.style.display = 'block';
         openCameraBtn.textContent = 'Cámara Abierta';
         openCameraBtn.disabled = true;
+        closeCameraBtn.style.display = 'block'; // Mostrar botón de cerrar
+
+        // Ajustar el tamaño del canvas al video
+        video.onloadedmetadata = () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+        };
 
         console.log('Cámara abierta exitosamente');
     } catch (error) {
@@ -38,50 +56,51 @@ async function openCamera() {
     }
 }
 
-
 function takePhoto() {
     if (!stream) {
         alert('Primero debes abrir la cámara');
         return;
     }
 
-    // 1. Dibujar el Frame de Video en el Canvas
-    // El método drawImage() es clave: toma el <video> como fuente.
+    // Dibujar el frame actual en el canvas
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    // 2. Conversión a Data URL
-    const imageDataURL = canvas.toDataURL('image/png');
+    // Convertir a imagen y agregar a la galería
+    const imageUrl = canvas.toDataURL('image/jpeg');
+    addPhotoToGallery(imageUrl);
+}
 
-    // 3. (Opcional) Visualización y Depuración
-    console.log('Foto capturada en base64:', imageDataURL.length, 'caracteres');
-
-    // 4. Cierre de la Cámara (Para liberar recursos)
-    closeCamera();
+function addPhotoToGallery(imageUrl) {
+    const img = document.createElement('img');
+    img.src = imageUrl;
+    img.alt = 'Foto capturada';
+    photoGallery.insertBefore(img, photoGallery.firstChild); // Insertar al inicio
 }
 
 function closeCamera() {
     if (stream) {
-        // Detener todos los tracks del stream (video, audio, etc.)
         stream.getTracks().forEach(track => track.stop());
-        stream = null; // Limpiar la referencia
-
-        // Limpiar y ocultar UI
+        stream = null;
         video.srcObject = null;
         cameraContainer.style.display = 'none';
-
-        // Restaurar el botón 'Abrir Cámara'
         openCameraBtn.textContent = 'Abrir Cámara';
         openCameraBtn.disabled = false;
-
+        closeCameraBtn.style.display = 'none'; // Ocultar botón de cerrar
         console.log('Cámara cerrada');
     }
 }
 
-// Event listeners para la interacción del usuario
+// Función para cambiar entre cámaras
+async function switchCamera() {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    await openCamera(); // Reabrir la cámara con la nueva configuración
+}
+
+// Event listeners
 openCameraBtn.addEventListener('click', openCamera);
 takePhotoBtn.addEventListener('click', takePhoto);
+switchCameraBtn.addEventListener('click', switchCamera);
+closeCameraBtn.addEventListener('click', closeCamera); // Nuevo listener
 
 // Limpiar stream cuando el usuario cierra o navega fuera de la página
-window.addEventListener('beforeunload', () => {
-    closeCamera();
-});
+window.addEventListener('beforeunload', closeCamera);
